@@ -9,7 +9,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "linkdb"
-database_id = "PASTE_YOUR_D1_DATABASE_ID"
+database_id = "c608f1cd-1d3b-4987-9a5c-1936c12c9870"
 
 [vars]
 SITE_NAME = "LinkPro"
