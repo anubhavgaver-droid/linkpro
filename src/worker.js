@@ -24,28 +24,40 @@ async function shorten(env, u, origin, url, alias) {
 }
 
 function page(link, env) {
-  const z = env.ZONE_ID || '';
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(env.SITE_NAME)} - Continue</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-${z ? `<script src="https://libtl.com/sdk.js" data-zone="${esc(z)}" data-sdk="show_${esc(z)}"></script>` : ''}
+  const z = env.ZONE_ID || '', S = esc(env.SITE_NAME);
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${S} - Continue</title>
+<link rel="preconnect" href="https://libtl.com"><link rel="preconnect" href="https://telegram.org">
+<script async src="https://telegram.org/js/telegram-web-app.js"></script>
+${z ? `<script async src="https://libtl.com/sdk.js" data-zone="${esc(z)}" data-sdk="show_${esc(z)}"></script>` : ''}
 ${env.AD_HTML || ''}
-<style>[hidden]{display:none!important}body{font-family:system-ui,sans-serif;background:var(--tg-theme-bg-color,#f8fafc);color:var(--tg-theme-text-color,#0f172a);margin:0}
-.c{max-width:360px;margin:18vh auto;text-align:center;padding:20px}
-#go{display:inline-block;padding:13px 26px;background:#2563eb;color:#fff;border-radius:10px;text-decoration:none;font-weight:600}
-.s{font-size:13px;opacity:.7;margin-top:30px}.s a{color:inherit}</style></head>
-<body><div class="c"><h2>Your link is almost ready</h2><p id="w">Please wait <b id="t">8</b> seconds...</p>
-<a id="go" href="${esc(link)}" rel="nofollow noopener" hidden>Continue &rarr;</a>
-<p class="s">${esc(env.SITE_NAME)} &middot; <a href="/legal">Privacy &amp; Terms</a></p></div>
+<style>[hidden]{display:none!important}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;color:#e2e8f0;background:linear-gradient(160deg,#0b1120,#1e3a8a)}
+.c{max-width:380px;margin:0 auto;padding:36px 20px;text-align:center}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:20px;margin-top:20px}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-size:16px;font-weight:600;text-decoration:none;margin-top:12px}
+.btn:disabled{opacity:.45}.d span{display:inline-block;width:10px;height:10px;border-radius:50%;background:#475569;margin:0 4px}.d .on{background:#22c55e}
+.s{font-size:13px;opacity:.7;margin-top:26px}.s a{color:inherit}</style></head>
+<body><div class="c"><h2>🔗 ${S}</h2><p id="m">Your link is ready. Watch 2 short ads to continue.</p>
+<div class="card"><div class="d"><span id="d1"></span><span id="d2"></span></div>
+<button class="btn" id="b1">▶ Watch Ad 1 of 2</button><button class="btn" id="b2" disabled>▶ Watch Ad 2 of 2</button>
+<a class="btn" id="go" href="${esc(link)}" rel="nofollow noopener" hidden>Continue &rarr;</a></div>
+<p class="s">${S} &middot; <a href="/legal">Privacy &amp; Terms</a> &middot; <a href="https://t.me/kcxry">Support</a></p></div>
 <script>
-var tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();}
-var z=${JSON.stringify(z)},n=8;
-if(z&&window['show_'+z]){try{window['show_'+z]({type:'inApp',inAppSettings:{frequency:2,capping:0.1,interval:30,timeout:5,everyPage:false}});}catch(e){}}
-var i=setInterval(function(){n--;document.getElementById('t').textContent=n;if(n<=0){clearInterval(i);document.getElementById('w').hidden=true;document.getElementById('go').hidden=false;}},1000);
+var z=${JSON.stringify(z)},n=0,$=function(i){return document.getElementById(i)};
+addEventListener('load',function(){try{Telegram.WebApp.ready();Telegram.WebApp.expand();}catch(e){}});
+function sdk(){return z&&window['show_'+z];}
+function wait(cb){var t=Date.now();(function p(){if(sdk()||Date.now()-t>5000)cb();else setTimeout(p,120);})();}
+function done(){n++;$('d'+n).className='on';if(n==1)$('b2').disabled=false;else{$('b1').hidden=$('b2').hidden=true;$('go').hidden=false;$('m').textContent='All set! Tap Continue.';}}
+function run(b,mode){b.disabled=true;b.textContent='Loading ad...';
+wait(function(){var f=sdk(),p;if(f){try{p=mode?f(mode):f();}catch(e){}}else p=new Promise(function(r){setTimeout(r,4000)});
+Promise.resolve(p).then(fin,fin);});
+function fin(){b.textContent='✅ Done';done();}}
+$('b1').onclick=function(){run(this)};$('b2').onclick=function(){run(this,'pop')};
 <\/script></body></html>`;
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname, o = url.origin, q = url.searchParams;
     if (req.method === 'OPTIONS')
       return new Response(null, { headers: { ...H, 'access-control-allow-headers': '*' } });
@@ -74,10 +86,15 @@ export default {
       }
       const m = p.match(/^\/([A-Za-z0-9_-]{3,30})$/);
       if (m) {
-        const l = await env.DB.prepare('SELECT url FROM links WHERE code=?').bind(m[1]).first();
-        if (l) {
-          await env.DB.prepare('UPDATE links SET views=views+1 WHERE code=?').bind(m[1]).run();
-          return new Response(page(l.url, env), { headers: { 'content-type': 'text/html;charset=utf-8' } });
+        const ck = new Request(o + '/__c/' + m[1]);
+        let to = await caches.default.match(ck).then(r => r && r.text());
+        if (!to) {
+          const l = await env.DB.prepare('SELECT url FROM links WHERE code=?').bind(m[1]).first();
+          if (l) { to = l.url; ctx.waitUntil(caches.default.put(ck, new Response(to, { headers: { 'cache-control': 'max-age=600' } }))); }
+        }
+        if (to) {
+          ctx.waitUntil(env.DB.prepare('UPDATE links SET views=views+1 WHERE code=?').bind(m[1]).run());
+          return new Response(page(to, env), { headers: { 'content-type': 'text/html;charset=utf-8' } });
         }
       }
     } catch (e) {
