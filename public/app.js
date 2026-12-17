@@ -1,4 +1,4 @@
-const SITE='LinkPro',K='lk_key',$=s=>document.querySelector(s);
+const SITE='LinkPro',SUP='kcxry',K='lk_key',$=s=>document.querySelector(s);
 const key=()=>localStorage.getItem(K);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function ensureKey(){let k=key();if(k)return k;
@@ -7,5 +7,10 @@ async function ensureKey(){let k=key();if(k)return k;
 async function shorten(url,alias){const k=await ensureKey();
   return(await fetch('/api?api='+k+'&url='+encodeURIComponent(url)+(alias?'&alias='+encodeURIComponent(alias):''))).json();}
 const copy=t=>navigator.clipboard.writeText(t);
-document.body.insertAdjacentHTML('afterbegin',`<header><a class="logo" href="/">🔗 ${SITE}</a><nav><a href="/">Home</a><a href="/dashboard">Dashboard</a><a href="/tools">Tools</a></nav></header>`);
-document.body.insertAdjacentHTML('beforeend',`<footer>© ${new Date().getFullYear()} ${SITE} · <a href="/legal">Privacy &amp; Terms</a></footer>`);
+document.body.insertAdjacentHTML('afterbegin',`<header><a class="logo" href="/">🔗 ${SITE}</a><button class="mb" id="mb" aria-label="Menu"><i></i><i></i><i></i></button></header>
+<div class="ov" id="ov"></div><aside class="dr"><div class="dh"><span>🔗 ${SITE}</span><button class="mb" id="cx">✕</button></div>
+<a href="/">🏠 Home</a><a href="/dashboard">📊 Dashboard</a><a href="/tools">🛠️ Tools &amp; API</a>
+<a href="https://t.me/${SUP}" target="_blank" rel="noopener">💬 Support @${SUP}</a><a href="/legal">📄 Privacy &amp; Terms</a></aside>`);
+const tgl=()=>document.body.classList.toggle('open');
+$('#mb').onclick=$('#cx').onclick=$('#ov').onclick=tgl;
+document.body.insertAdjacentHTML('beforeend',`<footer>© ${new Date().getFullYear()} ${SITE} · <a href="/legal">Privacy &amp; Terms</a> · <a href="https://t.me/${SUP}">Support @${SUP}</a></footer>`);
