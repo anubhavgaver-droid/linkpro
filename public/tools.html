@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tools & API - LinkPro</title><link rel="stylesheet" href="/style.css"></head><body>
+<main><h2>Developer API</h2>
+<div class="card"><div class="mut">Your API key</div><pre id="k">...</pre>
+<p class="mut">Keep it private. Anyone with this key can create links on your account.</p></div>
+<h3>Shorten a link</h3>
+<pre>GET https://YOUR_DOMAIN/api?api=YOUR_KEY&url=https://example.com&alias=optional
+
+{"status":"success","shortenedUrl":"https://YOUR_DOMAIN/abc123","code":"abc123"}</pre>
+<h3>Get stats</h3>
+<pre>GET https://YOUR_DOMAIN/api/stats?api=YOUR_KEY</pre>
+<h3>Python example</h3>
+<pre>import requests
+r = requests.get("https://YOUR_DOMAIN/api",
+    params={"api": "YOUR_KEY", "url": "https://example.com"}).json()
+print(r["shortenedUrl"])</pre>
+<h3>Telegram Mini App button (Pyrogram)</h3>
+<pre>from pyrogram.types import InlineKeyboardButton, WebAppInfo
+InlineKeyboardButton("Open", web_app=WebAppInfo(url=r["shortenedUrl"]))</pre></main>
+<script src="/app.js"></script>
+<script>(async()=>{const k=await ensureKey();
+document.querySelectorAll('pre').forEach(e=>e.textContent=e.textContent.replaceAll('...',k).replaceAll('YOUR_KEY',k).replaceAll('YOUR_DOMAIN',location.host));})();</script>
+</body></html>

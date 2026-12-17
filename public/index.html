@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkPro - Free URL Shortener with API</title>
+<meta name="description" content="Shorten long links, track views and use our developer API for your bots and apps."><link rel="stylesheet" href="/style.css"></head><body>
+<main class="hero"><h1>Shorten links. Track every view.</h1>
+<p class="mut">A simple, fast URL shortener with a dashboard and a developer API.</p>
+<div class="row"><input id="u" type="url" placeholder="Paste your long link here"><button id="b">Shorten</button></div>
+<p id="r"></p></main>
+<section class="grid">
+<div class="card"><h3>⚡ Fast</h3><p class="mut">Links run on Cloudflare's global network, so they open quickly everywhere.</p></div>
+<div class="card"><h3>📊 Dashboard</h3><p class="mut">See your total links and total views in one place.</p></div>
+<div class="card"><h3>🛠️ Developer API</h3><p class="mut">Use your API key to shorten links from your own bots, apps and sites.</p></div>
+</section>
+<script src="/app.js"></script>
+<script>
+$('#b').onclick=async()=>{const r=$('#r'),v=$('#u').value.trim();if(!v){r.textContent='Please enter a link.';return;}
+r.textContent='Working...';const d=await shorten(v);
+if(d.status==='success'){r.innerHTML=`<b>${esc(d.shortenedUrl)}</b> <button id="c">Copy</button>`;$('#c').onclick=()=>{copy(d.shortenedUrl);$('#c').textContent='Copied';};}
+else r.textContent=d.message||'Error';};
+</script></body></html>
