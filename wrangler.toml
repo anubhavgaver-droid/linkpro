@@ -13,5 +13,5 @@ database_id = "c608f1cd-1d3b-4987-9a5c-1936c12c9870"
 
 [vars]
 SITE_NAME = "LinkPro"
-ZONE_ID = ""      # Monetag zone id (Mini App SDK)
+ZONE_ID = "12385495"      # Monetag zone id (Mini App SDK)
 AD_HTML = ""      # optional: Monetag website tag (raw HTML snippet)
