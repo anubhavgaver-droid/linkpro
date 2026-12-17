@@ -26,7 +26,7 @@ async function shorten(env, u, origin, url, alias) {
 function page(link, env) {
   const z = env.ZONE_ID || '', S = esc(env.SITE_NAME);
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${S} - Continue</title>
-<link rel="preconnect" href="https://libtl.com"><link rel="preconnect" href="https://telegram.org">
+<link rel="icon" href="/logo.svg"><link rel="preconnect" href="https://libtl.com"><link rel="preconnect" href="https://telegram.org">
 <script async src="https://telegram.org/js/telegram-web-app.js"></script>
 ${z ? `<script async src="https://libtl.com/sdk.js" data-zone="${esc(z)}" data-sdk="show_${esc(z)}"></script>` : ''}
 ${env.AD_HTML || ''}
@@ -37,7 +37,7 @@ body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;color:#e2e8f0;ba
 .btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-size:16px;font-weight:600;text-decoration:none;margin-top:12px}
 .btn:disabled{opacity:.45}.d span{display:inline-block;width:10px;height:10px;border-radius:50%;background:#475569;margin:0 4px}.d .on{background:#22c55e}
 .s{font-size:13px;opacity:.7;margin-top:26px}.s a{color:inherit}</style></head>
-<body><div class="c"><h2>🔗 ${S}</h2><p id="m">Your link is ready. Watch 2 short ads to continue.</p>
+<body><div class="c"><h2><img src="/logo.svg" width="30" height="30" alt="" style="vertical-align:middle;border-radius:8px"> ${S}</h2><p id="m">Your link is ready. Watch 2 short ads to continue.</p>
 <div class="card"><div class="d"><span id="d1"></span><span id="d2"></span></div>
 <button class="btn" id="b1">▶ Watch Ad 1 of 2</button><button class="btn" id="b2" disabled>▶ Watch Ad 2 of 2</button>
 <a class="btn" id="go" href="${esc(link)}" rel="nofollow noopener" hidden>Continue &rarr;</a></div>
@@ -52,7 +52,7 @@ function run(b,mode){b.disabled=true;b.textContent='Loading ad...';
 wait(function(){var f=sdk(),p;if(f){try{p=mode?f(mode):f();}catch(e){}}else p=new Promise(function(r){setTimeout(r,4000)});
 Promise.resolve(p).then(fin,fin);});
 function fin(){b.textContent='✅ Done';done();}}
-$('b1').onclick=function(){run(this)};$('b2').onclick=function(){run(this,'pop')};
+$('b1').onclick=function(){run(this)};$('b2').onclick=function(){run(this)};
 <\/script></body></html>`;
 }
 
