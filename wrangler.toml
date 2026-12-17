@@ -1,0 +1,17 @@
+name = "linkpro"
+main = "src/worker.js"
+compatibility_date = "2024-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "linkdb"
+database_id = "PASTE_YOUR_D1_DATABASE_ID"
+
+[vars]
+SITE_NAME = "LinkPro"
+ZONE_ID = ""      # Monetag zone id (Mini App SDK)
+AD_HTML = ""      # optional: Monetag website tag (raw HTML snippet)
