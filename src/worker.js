@@ -1,6 +1,6 @@
 const H = { 'content-type': 'application/json', 'access-control-allow-origin': '*' };
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: H });
-const RES = ['api', 'dashboard', 'tools', 'legal', 'index', 'style', 'app'];
+const RES = ['api', 'dashboard', 'tools', 'legal', 'index', 'style', 'app', 'admin', 'blog'];
 const rnd = (n, c = 'abcdefghjkmnpqrstuvwxyz23456789') =>
   [...crypto.getRandomValues(new Uint8Array(n))].map(b => c[b % c.length]).join('');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -79,7 +79,7 @@ function wait(cb){var t=Date.now();(function p(){if(sdk()||Date.now()-t>6000)cb(
 if(!code){$('n').hidden=false;}else{$('w').hidden=false;
 fetch('/api/resolve?code='+encodeURIComponent(code)).then(function(r){return r.json()}).then(function(j){
  if(j.status!=='success'){$('w').hidden=true;$('n').hidden=false;return;}
- var u=j.url;$('o').onclick=function(){go(u)};
+ var u=j.url;$('o').onclick=function(){go(u);setTimeout(function(){try{tg.close();}catch(e){}},400);};
  function fin(){$('t').textContent='Done! Opening your link...';$('o').hidden=false;go(u);}
  wait(function(){var f=sdk(),p;if(f){try{p=f();}catch(e){}}Promise.resolve(p).then(fin,fin);});
 }).catch(function(){$('w').hidden=true;$('n').hidden=false;});}
@@ -89,30 +89,28 @@ fetch('/api/resolve?code='+encodeURIComponent(code)).then(function(r){return r.j
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname, o = url.origin, q = url.searchParams;
-    if (req.method === 'OPTIONS')
-      return new Response(null, { headers: { ...H, 'access-control-allow-headers': '*' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...H, 'access-control-allow-headers': '*' } });
     try {
-      if (p === '/api/register' && req.method === 'POST') {
+      if (p.startsWith('/api/admin/')) {
+        if (!env.ADMIN_PASS || req.headers.get('x-admin') !== env.ADMIN_PASS) return J({ status: 'error', message: 'Unauthorized' }, 401);
+        if (p === '/api/admin/stats') {
+          const { results } = await env.DB.prepare('SELECT code,url,views,created FROM links ORDER BY created DESC LIMIT 300').all();
+          const t = await env.DB.prepare('SELECT COUNT(*) c, COALESCE(SUM(views),0) v FROM links').first();
+          return J({ status: 'success', links: t.c, views: t.v, list: results, key: env.API_KEY || '', tg: env.TG_APP || '' });
+        }
         const b = await req.json().catch(() => ({}));
-        const key = rnd(32);
-        await env.DB.prepare('INSERT INTO users(name,api_key,created) VALUES(?,?,?)')
-          .bind(String(b.name || 'guest').slice(0, 40), key, Date.now()).run();
-        return J({ status: 'success', key });
+        if (p === '/api/admin/create') return shorten(env, { id: 0 }, o, b.url, b.alias);
+        if (p === '/api/admin/delete') {
+          await env.DB.prepare('DELETE FROM links WHERE code=?').bind(String(b.code)).run();
+          return J({ status: 'success' });
+        }
+        return J({ status: 'error' }, 404);
       }
       if (p === '/api' || p === '/api/shorten') {
         const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
-        const u = await userBy(env, q.get('api') || b.api);
-        if (!u) return J({ status: 'error', message: 'Invalid API key' }, 401);
-        return shorten(env, u, o, q.get('url') || b.url, q.get('alias') || b.alias);
-      }
-      if (p === '/api/stats') {
-        const u = await userBy(env, q.get('api'));
-        if (!u) return J({ status: 'error', message: 'Invalid API key' }, 401);
-        const { results } = await env.DB.prepare(
-          'SELECT code,url,views,created FROM links WHERE user_id=? ORDER BY created DESC LIMIT 200').bind(u.id).all();
-        const t = await env.DB.prepare(
-          'SELECT COUNT(*) c, COALESCE(SUM(views),0) v FROM links WHERE user_id=?').bind(u.id).first();
-        return J({ status: 'success', name: u.name, links: t.c, views: t.v, list: results });
+        const k = q.get('api') || b.api;
+        if (!env.API_KEY || k !== env.API_KEY) return J({ status: 'error', message: 'Invalid API key' }, 401);
+        return shorten(env, { id: 0 }, o, q.get('url') || b.url, q.get('alias') || b.alias);
       }
       if (p === '/app') return new Response(appPage(env), { headers: { 'content-type': 'text/html;charset=utf-8' } });
       if (p === '/api/resolve') {
@@ -124,23 +122,15 @@ export default {
       }
       const m = p.match(/^\/([A-Za-z0-9_-]{3,30})$/);
       if (m) {
-        const ck = new Request(o + '/__c/' + m[1]);
-        let to = await caches.default.match(ck).then(r => r && r.text());
-        if (!to) {
-          const l = await env.DB.prepare('SELECT url FROM links WHERE code=?').bind(m[1]).first();
-          if (l) { to = l.url; ctx.waitUntil(caches.default.put(ck, new Response(to, { headers: { 'cache-control': 'max-age=600' } }))); }
-        }
-        if (to) {
+        const l = await env.DB.prepare('SELECT url FROM links WHERE code=?').bind(m[1]).first();
+        if (l) {
           ctx.waitUntil(env.DB.prepare('UPDATE links SET views=views+1 WHERE code=?').bind(m[1]).run());
-          return new Response(page(to, env), { headers: { 'content-type': 'text/html;charset=utf-8' } });
+          return new Response(page(l.url, env), { headers: { 'content-type': 'text/html;charset=utf-8' } });
         }
       }
     } catch (e) {
       return J({ status: 'error', message: 'Server error' }, 500);
     }
-    const r = await env.ASSETS.fetch(req);
-    if (env.SITE_HEAD && (r.headers.get('content-type') || '').includes('text/html'))
-      return new HTMLRewriter().on('head', { element(e) { e.append(env.SITE_HEAD, { html: true }); } }).transform(r);
-    return r;
+    return env.ASSETS.fetch(req);
   }
 };
