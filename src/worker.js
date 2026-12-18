@@ -20,7 +20,7 @@ async function shorten(env, u, origin, url, alias) {
   } else code = rnd(6);
   await env.DB.prepare('INSERT INTO links(code,url,user_id,created) VALUES(?,?,?,?)')
     .bind(code, t.href, u.id, Date.now()).run();
-  return J({ status: 'success', shortenedUrl: `${origin}/${code}`, code });
+  return J({ status: 'success', shortenedUrl: `${origin}/${code}`, code, telegramUrl: env.TG_APP ? `https://t.me/${env.TG_APP}?startapp=${code}` : undefined });
 }
 
 function page(link, env) {
@@ -56,6 +56,36 @@ $('b1').onclick=function(){run(this)};$('b2').onclick=function(){run(this)};
 <\/script></body></html>`;
 }
 
+function appPage(env) {
+  const z = env.ZONE_ID || '', S = esc(env.SITE_NAME || 'LinkPro');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${S}</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+${z ? `<script src="https://libtl.com/sdk.js" data-zone="${esc(z)}" data-sdk="show_${esc(z)}"></script>` : ''}
+<style>[hidden]{display:none!important}body{margin:0;font-family:system-ui,sans-serif;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#111);text-align:center}
+.c{max-width:420px;margin:0 auto;padding:28px 20px}h1{margin:18vh 0 12px}.m{opacity:.8;line-height:1.6}.l{text-align:left;font-size:14px;opacity:.8;margin-top:16px}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--tg-theme-button-color,#2563eb);color:var(--tg-theme-button-text-color,#fff);font-size:16px;margin-top:14px}</style></head>
+<body><div class="c"><h1>${S}</h1>
+<div id="w" hidden><p class="m" id="t">Loading ad...</p><button class="btn" id="o" hidden>Open link</button></div>
+<div id="n" hidden><p class="m">Open a short link to continue. This page was opened without one.</p>
+<p class="m">${S} is a link shortener. A short link made with it opens in this app first, then goes on to its destination.</p>
+<div class="l">How it works:<br>1. Someone shares a short link.<br>2. A short ad plays on this screen.<br>3. When the ad has finished, the link opens.</div></div></div>
+<script>
+var tg=window.Telegram&&Telegram.WebApp,z=${JSON.stringify(z)},$=function(i){return document.getElementById(i)};
+if(tg){tg.ready();tg.expand();}
+var code=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||new URLSearchParams(location.search).get('c')||'';
+function go(u){try{if(tg&&u.indexOf('https://t.me/')===0)tg.openTelegramLink(u);else if(tg)tg.openLink(u);else location.href=u;}catch(e){location.href=u;}}
+function sdk(){return z&&window['show_'+z];}
+function wait(cb){var t=Date.now();(function p(){if(sdk()||Date.now()-t>6000)cb();else setTimeout(p,100);})();}
+if(!code){$('n').hidden=false;}else{$('w').hidden=false;
+fetch('/api/resolve?code='+encodeURIComponent(code)).then(function(r){return r.json()}).then(function(j){
+ if(j.status!=='success'){$('w').hidden=true;$('n').hidden=false;return;}
+ var u=j.url;$('o').onclick=function(){go(u)};
+ function fin(){$('t').textContent='Done! Opening your link...';$('o').hidden=false;go(u);}
+ wait(function(){var f=sdk(),p;if(f){try{p=f();}catch(e){}}Promise.resolve(p).then(fin,fin);});
+}).catch(function(){$('w').hidden=true;$('n').hidden=false;});}
+</script></body></html>`;
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname, o = url.origin, q = url.searchParams;
@@ -83,6 +113,14 @@ export default {
         const t = await env.DB.prepare(
           'SELECT COUNT(*) c, COALESCE(SUM(views),0) v FROM links WHERE user_id=?').bind(u.id).first();
         return J({ status: 'success', name: u.name, links: t.c, views: t.v, list: results });
+      }
+      if (p === '/app') return new Response(appPage(env), { headers: { 'content-type': 'text/html;charset=utf-8' } });
+      if (p === '/api/resolve') {
+        const c = q.get('code') || '';
+        const l = await env.DB.prepare('SELECT url FROM links WHERE code=?').bind(c).first();
+        if (!l) return J({ status: 'error' }, 404);
+        ctx.waitUntil(env.DB.prepare('UPDATE links SET views=views+1 WHERE code=?').bind(c).run());
+        return J({ status: 'success', url: l.url });
       }
       const m = p.match(/^\/([A-Za-z0-9_-]{3,30})$/);
       if (m) {
