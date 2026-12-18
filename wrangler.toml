@@ -9,9 +9,11 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "linkdb"
+# Paste your own D1 database id here (Cloudflare > D1 > your database > Overview)
 database_id = "c608f1cd-1d3b-4987-9a5c-1936c12c9870"
 
 [vars]
 SITE_NAME = "LinkPro"
-ZONE_ID = "12385495"      # Monetag zone id (Mini App SDK)
-AD_HTML = ""      # optional: Monetag website tag (raw HTML snippet)
+ZONE_ID = ""    # Monetag Mini App zone id (rewarded interstitial)
+TG_APP = ""     # Telegram direct link of your Ads Agent app, e.g. YourAdsBot/go
+AD_HTML = ""    # optional: Monetag website tag (raw HTML)
