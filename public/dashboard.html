@@ -1,17 +1,1 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard - LinkPro</title><link rel="stylesheet" href="/style.css"></head><body>
-<main><h2>Dashboard</h2>
-<div class="grid"><div class="card"><div class="mut">Total Links</div><div class="num" id="l">0</div></div>
-<div class="card"><div class="mut">Total Views</div><div class="num" id="v">0</div></div></div>
-<div class="card" style="margin-top:14px"><h3>Your Links</h3><div style="overflow:auto"><table>
-<thead><tr><th>Short</th><th>Original</th><th>Views</th><th></th></tr></thead><tbody id="t"></tbody></table></div></div></main>
-<script src="/app.js"></script>
-<script>
-(async()=>{const e='<tr><td colspan="4" class="mut">No links yet. Create one on the Home page.</td></tr>',k=key();
-if(!k){$('#t').innerHTML=e;return;}
-const r=await(await fetch('/api/stats?api='+k)).json();
-if(r.status!=='success'){localStorage.removeItem(K);$('#t').innerHTML=e;return;}
-$('#l').textContent=r.links;$('#v').textContent=r.views;
-$('#t').innerHTML=r.list.map(x=>{const s=location.origin+'/'+x.code;
-return `<tr><td><a href="${esc(s)}" target="_blank">/${esc(x.code)}</a></td><td>${esc(x.url)}</td><td>${x.views}</td><td><button onclick="copy('${esc(s)}')">Copy</button></td></tr>`}).join('')||e;})();
-</script></body></html>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/admin"></head><body></body></html>

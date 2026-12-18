@@ -24,3 +24,4 @@ footer{text-align:center;color:var(--mut);font-size:14px;margin-top:30px}
 .dh{display:flex;justify-content:space-between;align-items:center;font-weight:800;padding:6px 4px 14px}
 .open .ov{opacity:1;pointer-events:auto}.open .dr{transform:none}
 .logo,.dh span{display:flex;align-items:center;gap:8px}.logo img,.dh img{border-radius:8px}
+article{max-width:760px;margin:auto}article h2{margin-top:24px}

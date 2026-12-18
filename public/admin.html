@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin - LinkPro</title><link rel="stylesheet" href="/style.css">
+<style>[hidden]{display:none!important}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1;opacity:.6}.tabs .on{opacity:1}.sm{padding:6px 10px;font-size:13px;margin:2px}input{margin:6px 0}</style></head><body>
+<main>
+<div class="card" id="lg"><h3>Admin login</h3><input id="pw" type="password" placeholder="Admin password"><button id="go">Login</button><p class="mut" id="le"></p></div>
+<div id="ad" hidden>
+<div class="tabs"><button data-t="c" class="on">Create</button><button data-t="d">Dashboard</button><button data-t="a">API</button></div>
+<div id="t-c" class="card"><h3>Create link</h3><input id="ur" type="url" placeholder="Paste your original link here"><input id="al" placeholder="Custom alias (optional)"><button id="cr">Generate link</button>
+<div id="rs" hidden style="margin-top:14px"><p>✅ Link generated successfully!</p><input id="lk" readonly><button id="cp">Click here to copy your link</button><p class="mut">Web link: <span id="wl"></span></p></div></div>
+<div id="t-d" hidden><div class="grid"><div class="card"><div class="mut">Total Links</div><div class="num" id="l">0</div></div><div class="card"><div class="mut">Total Views</div><div class="num" id="v">0</div></div></div>
+<div class="card" style="margin-top:14px"><h3>Your links</h3><div style="overflow:auto"><table><thead><tr><th>Link</th><th>Original</th><th>Views</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div></div>
+<div id="t-a" class="card" hidden><h3>Developer API</h3><p class="mut">Your API key (only you can see this):</p><pre id="key">••••••••••••</pre>
+<button class="sm" id="sk">Show</button><button class="sm" id="ck">Copy API key</button>
+<h4>Create a link</h4><pre id="ep"></pre><h4>Python example</h4><pre id="code"></pre></div>
+</div></main>
+<script>
+var $=function(i){return document.getElementById(i)},P=sessionStorage.getItem('ap')||'',D=null;
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+function api(path,body){return fetch(path,{method:body?'POST':'GET',headers:{'x-admin':P,'content-type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}
+function cpy(t,b){navigator.clipboard.writeText(t);b.textContent='Copied ✓';}
+function load(){api('/api/admin/stats').then(function(x){
+ if(x.s!==200){sessionStorage.removeItem('ap');$('lg').hidden=false;$('ad').hidden=true;$('le').textContent=P?'Wrong password, or ADMIN_PASS is not set.':'';return;}
+ D=x.j;$('lg').hidden=true;$('ad').hidden=false;$('l').textContent=D.links;$('v').textContent=D.views;
+ $('tb').innerHTML=D.list.map(function(l){var s=location.origin+'/'+l.code,t=D.tg?'https://t.me/'+D.tg+'?startapp='+l.code:s;
+  return '<tr><td>/'+esc(l.code)+'</td><td>'+esc(l.url)+'</td><td>'+l.views+'</td><td><button class="sm" onclick="cpy(\''+esc(t)+'\',this)">Copy</button><button class="sm" onclick="del(\''+esc(l.code)+'\')">Delete</button></td></tr>'}).join('')||'<tr><td colspan="4" class="mut">No links yet.</td></tr>';
+ var k=D.key||'YOUR_KEY';
+ $('ep').textContent='GET '+location.origin+'/api?api='+k+'&url=LINK&alias=optional\n\n{"status":"success","shortenedUrl":"...","telegramUrl":"..."}';
+ $('code').textContent='import requests\n\nr = requests.get("'+location.origin+'/api",\n    params={"api": "'+k+'", "url": "https://example.com"}).json()\nprint(r["telegramUrl"])';});}
+function del(c){if(confirm('Delete this link?'))api('/api/admin/delete',{code:c}).then(load);}
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.tabs button').forEach(function(x){x.className=''});b.className='on';['c','d','a'].forEach(function(t){$('t-'+t).hidden=t!==b.dataset.t})}});
+$('go').onclick=function(){P=$('pw').value;sessionStorage.setItem('ap',P);load();};
+$('cr').onclick=function(){var u=$('ur').value.trim();if(!u)return;var b=this;b.disabled=true;
+ api('/api/admin/create',{url:u,alias:$('al').value.trim()}).then(function(x){b.disabled=false;
+  if(x.j.status!=='success'){alert(x.j.message||'Error');return;}
+  $('rs').hidden=false;$('lk').value=x.j.telegramUrl||x.j.shortenedUrl;$('wl').textContent=x.j.shortenedUrl;$('cp').textContent='Click here to copy your link';$('ur').value='';$('al').value='';load();});};
+$('cp').onclick=function(){cpy($('lk').value,this);};
+$('sk').onclick=function(){var s=$('key').textContent.indexOf('•')===0;$('key').textContent=s?(D&&D.key?D.key:'(not set: add API_KEY in wrangler.toml)'):'••••••••••••';this.textContent=s?'Hide':'Show';};
+$('ck').onclick=function(){if(D&&D.key)cpy(D.key,this);};
+if(P)load();
+</script></body></html>
