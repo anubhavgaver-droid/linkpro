@@ -14,6 +14,6 @@ database_id = "ca88e512-6840-4b74-b38c-9d5be12c6ef3"
 
 [vars]
 SITE_NAME = "LinkPro"
-ZONE_ID = ""    # Monetag Mini App zone id (rewarded interstitial)
+ZONE_ID = "12385495"    # Monetag Mini App zone id (rewarded interstitial)
 TG_APP = "AdspoweredbyACBOT/go"     # Telegram direct link of your Ads Agent app, e.g. YourAdsBot/go
 AD_HTML = ""    # optional: Monetag website tag (raw HTML)
