@@ -20,7 +20,7 @@
 <script>
 $('#b').onclick=async()=>{const r=$('#r'),v=$('#u').value.trim();if(!v){r.textContent='Please enter a link.';return;}
 r.textContent='Working...';const d=await shorten(v,$('#a').value.trim());
-if(d.status==='success'){r.innerHTML=`<div class="card" style="width:100%"><b>${esc(d.shortenedUrl)}</b><div class="row"><button id="c">Copy</button><button id="o">Open</button></div></div>`;
-$('#c').onclick=()=>{copy(d.shortenedUrl);$('#c').textContent='Copied ✓';};$('#o').onclick=()=>open(d.shortenedUrl,'_blank');}
+if(d.status==='success'){r.innerHTML=`<div class="card" style="width:100%"><b>${esc((d.telegramUrl||d.shortenedUrl))}</b><div class="row"><button id="c">Copy</button><button id="o">Open</button></div></div>`;
+$('#c').onclick=()=>{copy((d.telegramUrl||d.shortenedUrl));$('#c').textContent='Copied ✓';};$('#o').onclick=()=>open((d.telegramUrl||d.shortenedUrl),'_blank');}
 else r.textContent=d.message||'Error';};
 </script></body></html>
