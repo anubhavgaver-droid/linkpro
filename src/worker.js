@@ -59,30 +59,36 @@ $('b1').onclick=function(){run(this)};$('b2').onclick=function(){run(this)};
 function appPage(env) {
   const z = env.ZONE_ID || '', S = esc(env.SITE_NAME || 'LinkPro');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${S}</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-${z ? `<script src="https://libtl.com/sdk.js" data-zone="${esc(z)}" data-sdk="show_${esc(z)}"></script>` : ''}
 <style>[hidden]{display:none!important}body{margin:0;font-family:system-ui,sans-serif;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#111);text-align:center}
 .c{max-width:420px;margin:0 auto;padding:28px 20px}h1{margin:18vh 0 12px}.m{opacity:.8;line-height:1.6}.l{text-align:left;font-size:14px;opacity:.8;margin-top:16px}
 .btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--tg-theme-button-color,#2563eb);color:var(--tg-theme-button-text-color,#fff);font-size:16px;margin-top:14px}</style></head>
 <body><div class="c"><h1>${S}</h1>
-<div id="w" hidden><p class="m" id="t">Loading ad...</p><button class="btn" id="o" hidden>Open link</button></div>
+<div id="w"><p class="m" id="t">Loading...</p><button class="btn" id="o" hidden>Open link</button></div>
 <div id="n" hidden><p class="m">Open a short link to continue. This page was opened without one.</p>
 <p class="m">${S} is a link shortener. A short link made with it opens in this app first, then goes on to its destination.</p>
 <div class="l">How it works:<br>1. Someone shares a short link.<br>2. A short ad plays on this screen.<br>3. When the ad has finished, the link opens.</div></div></div>
 <script>
-var tg=window.Telegram&&Telegram.WebApp,z=${JSON.stringify(z)},$=function(i){return document.getElementById(i)};
-if(tg){tg.ready();tg.expand();}
-var code=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||new URLSearchParams(location.search).get('c')||'';
+var z=${JSON.stringify(z)},$=function(i){return document.getElementById(i)},tg=null,url=null,pend=3;
+function load(src,attrs,cb){var s=document.createElement('script'),d=false;function f(){if(!d){d=true;if(cb)cb();}}
+ s.src=src;for(var k in attrs)s.setAttribute(k,attrs[k]);s.onload=f;s.onerror=f;document.head.appendChild(s);setTimeout(f,5000);}
+function step(){pend--;if(pend===0)start();}
 function go(u){try{if(tg&&u.indexOf('https://t.me/')===0)tg.openTelegramLink(u);else if(tg)tg.openLink(u);else location.href=u;}catch(e){location.href=u;}}
 function sdk(){return z&&window['show_'+z];}
-function wait(cb){var t=Date.now();(function p(){if(sdk()||Date.now()-t>6000)cb();else setTimeout(p,100);})();}
-if(!code){$('n').hidden=false;}else{$('w').hidden=false;
-fetch('/api/resolve?code='+encodeURIComponent(code)).then(function(r){return r.json()}).then(function(j){
- if(j.status!=='success'){$('w').hidden=true;$('n').hidden=false;return;}
- var u=j.url;$('o').onclick=function(){go(u);setTimeout(function(){try{tg.close();}catch(e){}},400);};
- function fin(){$('t').textContent='Done! Opening your link...';$('o').hidden=false;go(u);}
- wait(function(){var f=sdk(),p;if(f){try{p=f();}catch(e){}}Promise.resolve(p).then(fin,fin);});
-}).catch(function(){$('w').hidden=true;$('n').hidden=false;});}
+function start(){
+ if(!url){$('w').hidden=true;$('n').hidden=false;return;}
+ $('t').textContent='Loading ad...';
+ $('o').onclick=function(){go(url);setTimeout(function(){try{tg.close();}catch(e){}},400);};
+ function fin(){$('t').textContent='Done! Opening your link...';$('o').hidden=false;go(url);}
+ var f=sdk(),p;if(f){try{p=f();}catch(e){}}
+ Promise.resolve(p).then(fin,fin);}
+load('https://telegram.org/js/telegram-web-app.js',{},function(){
+ tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();}catch(e){}}
+ var h=new URLSearchParams(location.hash.slice(1)),code=h.get('tgWebAppStartParam')||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||new URLSearchParams(location.search).get('c')||'';
+ step();
+ if(!code){step();return;}
+ var ac=new AbortController();setTimeout(function(){ac.abort();},8000);
+ fetch('/api/resolve?code='+encodeURIComponent(code),{signal:ac.signal}).then(function(r){return r.json()}).then(function(j){if(j.status==='success')url=j.url;step();}).catch(function(){step();});});
+if(z)load('https://libtl.com/sdk.js',{'data-zone':z,'data-sdk':'show_'+z},step);else step();
 </script></body></html>`;
 }
 
